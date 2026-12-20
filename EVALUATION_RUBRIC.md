@@ -14,7 +14,7 @@ A proposal **must pass every gate** below to advance to Stage 2 quantitative sco
 | :---: | :--- | :---: | :---: | :--- |
 | **G1** | **Complete Submission:** Submitted on time using `VENDOR_RESPONSE_TEMPLATE.md` with clear phased pricing and named key personnel. | [ ] | [ ] | |
 | **G2** | **Verified Rust & 3D Graphics Capability:** Demonstrates genuine production Rust systems engineering AND real-time 3D rendering experience (Vulkan/DX12/wgpu/custom engine work). | [ ] | [ ] | |
-| **G3** | **MIT / Apache-2.0 Open-Source Compliance:** Unconditionally agrees to MIT/Apache-2.0 dual licensing for all core deliverables with zero copyleft (GPL/AGPL/LGPL) contamination. | [ ] | [ ] | |
+| **G3** | **MIT / Apache-2.0 Open-Source Compliance:** Unconditionally agrees to IP assignment and MIT/Apache-2.0 dual licensing for all core deliverables with zero copyleft (`GPL`/`AGPL`/`LGPL`/`MPL-2.0`) or proprietary SDK binary contamination. | [ ] | [ ] | |
 | **G4** | **Linux-First Commitment:** Treats Linux (Wayland/X11 + Vulkan 1.3+) as Priority 1 alongside Windows for both Editor and Runtime—not as an afterthought or Wine/Proton target. | [ ] | [ ] | |
 | **G5** | **Console NDA Clean-Room Feasibility:** Presents a viable out-of-tree PAL/RHI isolation plan so proprietary Xbox/PlayStation/Switch SDKs never enter the open-source repo. | [ ] | [ ] | |
 | **G6** | **Commercial Realism:** Pricing structure is transparent (no opaque lump sums without effort/rate breakdowns) and within `[TBD: acceptable budget threshold]`. | [ ] | [ ] | |
@@ -23,7 +23,11 @@ A proposal **must pass every gate** below to advance to Stage 2 quantitative sco
 
 ## Stage 2: Weighted Scoring Matrix (100 Points Total)
 
-Each sub-criterion is scored on a **0–5 scale**, then multiplied by its weight to compute the weighted score.
+Each sub-criterion is rated on a **0–5 scale**, and its weighted score is calculated as:
+
+> **Weighted Score = `(Rating / 5) × Max Pts`**
+
+All sub-criterion `Max Pts` values sum to **100 points**.
 
 ### Rating Scale Definitions
 
@@ -43,9 +47,9 @@ Each sub-criterion is scored on a **0–5 scale**, then multiplied by its weight
 | ID | Criterion | Max Pts | What to Look For (High-Score Indicators) |
 | :---: | :--- | :---: | :--- |
 | **1.1** | **RHI & Render Graph Architecture** | **10** | Rigorous justification for custom RHI (`ash`/DX12/HAL) vs. `wgpu`+extensions; explicit bindless descriptor lifetime safety in Rust; automatic render-graph barrier/memory aliasing; sound shader IR strategy (Slang/WGSL/SPIR-V) and PSO pre-warming plan. |
-| **1.2** | **AAA Photorealism (RT, GI, Meshlets, Volumetrics)** | **8** | Realistic, budget-aware designs for BLAS/TLAS updates, real-time GI (RTGI/DDGI/hybrid), GPU-driven culling & meshlet LODs, Virtual Shadow Maps, HDR/AgX/ACES, and upscaler integration (FSR/XeSS/DLSS/TAAU). |
-| **1.3** | **Open-World & Full Subsystem Cohesion** | **7** | Coherent integration of 64-bit World Partition streaming, HLOD, terrain/foliage, physics (credible Rapier vs. Jolt analysis), GPU skeletal animation/IK, spatial audio (+ FMOD/Wwise traits), ECS multiplayer replication, streamable NavMesh, and Sequencer runtime. |
-| **1.4** | **Native Rust Hot-Reloading & Build-vs-Adopt Matrix** | **5** | Honest, technically sound ABI boundary design (`dylib`/CRABI/C-ABI) addressing Rust `TypeId`, allocator, and `Drop` hazards; pragmatic crate matrix avoiding both "rewrite everything" bloat and fragile unmaintained crates. |
+| **1.2** | **AAA Photorealism (RT, GI, Meshlets, Volumetrics)** | **8** | Realistic, budget-aware designs for BLAS/TLAS updates, real-time GI (RTGI/DDGI/hybrid) + baked/probe mobile fallback, GPU-driven culling & meshlet LODs, Virtual Shadow Maps, HDR/AgX/ACES, in-tree TAAU/FSR, and clean out-of-tree plugin traits for proprietary upscalers (DLSS/XeSS). |
+| **1.3** | **Open-World & Full Subsystem Cohesion** | **7** | Coherent integration of 64-bit World Partition streaming, HLOD, terrain/foliage, physics (credible Rapier vs. Jolt + determinism scope analysis), GPU skeletal animation/IK, spatial audio (+ FMOD/Wwise traits), ECS multiplayer replication, streamable NavMesh, Sequencer runtime, input, runtime HUD, and GPU VFX. |
+| **1.4** | **Native Rust Hot-Reloading & Build-vs-Adopt Matrix** | **5** | Honest, technically sound ABI boundary design (`dylib`/C-ABI/`abi_stable`) addressing Rust `TypeId`, allocator, and `Drop` hazards plus clean static-linking mode for release/console/mobile; pragmatic crate matrix (including clean-room FBX and isolated OpenUSD C++ builds) avoiding both "rewrite everything" bloat and fragile unmaintained crates. |
 
 ### Category 2: Rust Systems Engineering & Game-Tech Track Record (20 Points)
 
@@ -59,7 +63,7 @@ Each sub-criterion is scored on a **0–5 scale**, then multiplied by its weight
 
 | ID | Criterion | Max Pts | What to Look For (High-Score Indicators) |
 | :---: | :--- | :---: | :--- |
-| **3.1** | **Core Editor Architecture & Play-in-Editor (PIE)** | **6** | Responsive, native Linux/Windows high-DPI UX; solid UI framework justification; fast hierarchy for 100k+ entities; clean reflection-driven inspector, nested prefabs, transactional undo/redo, and seamless PIE hot-reload loop. |
+| **3.1** | **Core Editor Architecture, Asset Workflow & PIE** | **6** | Responsive, native Linux/Windows high-DPI UX; solid UI framework justification; fast hierarchy for 100k+ entities; clean reflection-driven inspector, nested prefabs, transactional undo/redo, integrated Asset Browser & Build/Export pipeline, and seamless PIE hot-reload loop. |
 | **3.2** | **Material/Shader Graph & World Authoring Tools** | **5** | Well-architected visual shader graph compiling cleanly to engine IR; practical terrain sculpting, foliage painting, and World Partition grid/HLOD baking UX. |
 | **3.3** | **Profiler, Render-Graph Debugger & Plugin API** | **4** | Actionable CPU/GPU/VRAM profiling UX, visual render-pass/target inspection, and an ergonomic Rust Editor Plugin API designed for community extensibility. |
 
@@ -83,7 +87,7 @@ Each sub-criterion is scored on a **0–5 scale**, then multiplied by its weight
 | ID | Criterion | Max Pts | What to Look For (High-Score Indicators) |
 | :---: | :--- | :---: | :--- |
 | **6.1** | **Total Value & Cost Realism** | **5** | Realistic effort estimates matching AAA scope (beware suspiciously cheap bids that under-scope rendering/editor complexity as much as inflated bids). |
-| **6.2** | **Pricing Structure, Assumptions & Warranty** | **5** | Transparent phase/milestone pricing (fixed or capped T&M), explicit assumptions/exclusions, fair change-order rules, and solid 60–90+ day defect warranty. |
+| **6.2** | **Pricing Structure, Assumptions & Governance** | **5** | Transparent phase/milestone pricing (standalone fixed-fee Phase 0 with Go/No-Go off-ramp; fixed or capped T&M for Phases 1–3), clear hardware/CI/art-asset ownership, explicit assumptions/exclusions, key-personnel lock-in acceptance, fair change-order rules, and solid 60–90+ day defect warranty. |
 
 ---
 
@@ -98,12 +102,12 @@ Ask these targeted technical questions directly to the vendor's proposed **Princ
 4. **Ray Tracing & Memory Budgets:** *"In a streaming open world, how do you budget BLAS builds/compaction and TLAS rebuilds per frame without blowing the 16.6 ms budget—and what gracefully degrades on Xbox Series S, Nintendo Switch, and Mobile?"*
 
 ### Rust Systems Engineering & Hot-Reloading
-5. **Hot-Reload Soundness:** *"Rust has no stable ABI, `TypeId` can change across compilation units, and freeing memory across allocator boundaries causes UB. Walk us through the exact memory, reflection, and lifecycle boundary that makes your Rust gameplay `dylib` hot-reload actually sound."*
+5. **Hot-Reload Soundness & Dual Builds:** *"Rust has no stable ABI, `TypeId` can change across compilation units, and freeing memory across allocator boundaries causes UB. Walk us through the exact memory, reflection, and lifecycle boundary that makes your Rust gameplay `dylib` hot-reload sound on desktop—and how the exact same gameplay crate compiles cleanly as a static build for consoles and mobile."*
 6. **Compile-Time Discipline:** *"Large Rust workspaces with heavy generics and proc-macros easily regress into 30–60 second incremental builds. What concrete architectural rules will keep gameplay incremental rebuilds under 3 seconds?"*
 7. **`unsafe` Governance:** *"Where in Krakyn is `unsafe` truly unavoidable (e.g., ECS storage, custom allocators, FFI/graphics APIs), and what testing/tooling (Miri, sanitizers, fuzzing) will validate those boundaries?"*
 
 ### Subsystems, Open World & Open-Source Governance
-8. **Physics & C++ Interop:** *"Compare Rapier (pure Rust) vs. Jolt Physics (C++ via bindings) for AAA destruction, cloth, and deterministic multiplayer. If you propose any C/C++ library (e.g., OpenUSD, FBX, Jolt, Recast), how do you manage cross-compilation, safety, and MIT/Apache-2.0 licensing?"*
+8. **Physics, Asset Importers & C++ Interop:** *"Compare Rapier (pure Rust) vs. Jolt Physics (C++ via bindings) for AAA destruction, cloth, and same-platform vs. cross-platform determinism. For any C/C++ library you propose (e.g., OpenUSD, `ufbx`, Jolt, Recast), how do you prevent heavy C++ build chains from slowing down Rust contributors while maintaining cross-compilation safety and MIT/Apache-2.0 hygiene?"*
 9. **Console NDA Isolation:** *"Suppose a studio wants to build a PS5 backend crate privately while tracking Krakyn `main` weekly. Show us the exact trait boundaries and Cargo feature/workspace patterns that keep their code out-of-tree with zero patches to Krakyn core."*
 10. **Scope Realism:** *"Looking at the full Krakyn v1.0 feature set, which 2–3 features carry the highest schedule risk, and how would you sequence Phase 1 vs. Phase 2 so we have an undeniably great engine early rather than 10 half-finished subsystems?"*
 
@@ -134,6 +138,6 @@ Use this summary table to aggregate independent scores from all selection commit
 - Proposing to build every subsystem 100% from scratch on an unrealistically short timeline or low budget.
 - Glossing over Rust `dylib` ABI/soundness issues with *"we'll just use `libloading`."*
 - Ignoring console NDA separation (e.g., suggesting `#ifdef PS5` inside public engine crates or hand-waving console SDK licensing).
-- Relying on copyleft (`GPL`/`LGPL`/`AGPL`) C/C++ libraries without an MIT/Apache-2.0-compatible alternative.
+- Relying on copyleft (`GPL`/`LGPL`/`AGPL`/`MPL-2.0`) libraries or bundling proprietary SDK binaries (e.g., Autodesk FBX SDK, DLSS/XeSS binaries, FMOD/Wwise) into the core open-source workspace.
 - Treating Linux as a secondary port or proposing Windows-only editor dependencies (e.g., Win32/Direct2D-coupled UI).
 - Pitching senior architects on slides who are not contractually committed to hands-on engineering on the project.

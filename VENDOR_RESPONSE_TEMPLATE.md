@@ -49,10 +49,10 @@ List the actual engineers who will lead Krakyn (note whether full-time employees
 
 ### B.2 RHI & AAA Rendering Backend Recommendation
 *State your recommended RHI strategy (e.g., custom low-level RHI over `ash`/Vulkan + `windows-rs`/DX12 + console HAL, OR `wgpu` + native RT/mesh-shader/console extensions) and defend it across:*
-1. Linux-first Vulkan 1.3+ (Wayland/X11) & Windows parity
-2. Hardware Ray Tracing (BLAS/TLAS, RTGI, reflections, shadows) & Mesh Shaders / GPU-driven rendering
+1. Linux-first Vulkan 1.3+ (Wayland/X11) & Windows parity (explicitly state whether Windows ships with Vulkan 1.3+ only initially or both Vulkan and DX12, and when DX12 is delivered)
+2. Hardware Ray Tracing (BLAS/TLAS, RTGI, reflections, shadows), Mesh Shaders / GPU-driven rendering, and out-of-tree plugin isolation for proprietary upscalers (DLSS/XeSS) alongside in-tree TAAU/FSR
 3. Render Graph barrier/aliasing automation & Shader IR (Slang / WGSL / SPIR-V)
-4. Scalability down to Nintendo Switch and Mobile (Android/iOS)
+4. Scalability down to Nintendo Switch and Mobile (Android/iOS), including baked/probe lighting fallback
 5. Long-term open-source maintenance cost
 
 > `[Vendor Response]`
@@ -63,7 +63,7 @@ Complete the table below for every major domain, explicitly distinguishing **Ado
 | Domain | Strategy (Adopt / Wrap / Custom) | Proposed Crate(s) or Custom Design | License | Justification & Risk Assessment |
 | :--- | :--- | :--- | :--- | :--- |
 | Math & SIMD | | | | |
-| Windowing & Input (Linux Wayland/X11, Win) | | | | |
+| Windowing & Input / Gamepad Abstraction | | | | |
 | RHI / Graphics Backend | | | | |
 | Shader Compilation / IR | | | | |
 | ECS & Reflection | | | | |
@@ -71,19 +71,22 @@ Complete the table below for every major domain, explicitly distinguishing **Ado
 | Physics & Destruction | | | | |
 | Spatial Audio | | | | |
 | Networking / Transport | | | | |
-| Asset Importers (glTF, OpenUSD, FBX) | | | | |
+| Asset Importers (glTF, OpenUSD isolation, clean-room FBX) | | | | |
+| Runtime In-Game UI / HUD | | | | |
+| GPU VFX / Particle System | | | | |
 | Editor UI Framework | | | | |
 | Profiling / Telemetry | | | | |
 
-### B.4 Console NDA Clean-Room Isolation Architecture
-*Explain concretely how Krakyn's public MIT/Apache-2.0 repository will cleanly support out-of-tree, NDA-protected Xbox Series X|S, PlayStation 5, and Nintendo Switch backends (RHI, filesystem/I/O, memory budgets, threading, input, user/save APIs, and build tooling) without leaking NDA symbols or forking core crates.*
+### B.4 Console NDA & Proprietary SDK Clean-Room Isolation Architecture
+*Explain concretely how Krakyn's public MIT/Apache-2.0 repository will cleanly support out-of-tree, NDA-protected Xbox Series X|S, PlayStation 5, and Nintendo Switch backends (RHI, filesystem/I/O, memory budgets, threading, input, user/save APIs, and build tooling)—as well as optional proprietary plugins (DLSS, XeSS, FMOD, Wwise)—without leaking NDA symbols, bundling closed-source binaries, or forking core crates.*
 
 > `[Vendor Response]`
 
-### B.5 Native Rust Gameplay Hot-Reloading Architecture
-*Detail your technical approach to hot-reloading native Rust gameplay modules (`dylib` / CRABI / `abi_stable` / C-ABI boundary), including:*
+### B.5 Native Rust Gameplay Hot-Reloading & Dual-Build Architecture
+*Detail your technical approach to hot-reloading native Rust gameplay modules (`dylib` / explicit `#[repr(C)]` C-ABI / `abi_stable` boundary), including:*
 - How Rust `TypeId`, allocator boundaries, vtables, and `Drop` safety are handled soundly
 - How live ECS/scene state is preserved across reloads
+- How the same gameplay crate compiles cleanly into a **statically linked** binary for shipping desktop, console, and mobile targets
 - Expected incremental compile + reload latency and failure recovery behavior
 
 > `[Vendor Response]`
@@ -95,13 +98,13 @@ Complete the table below for every major domain, explicitly distinguishing **Ado
 ### C.1 Engine Subsystems Implementation Plan
 Provide a concise technical summary for each required subsystem (mapping target delivery phase and key technical risks):
 
-1. **AAA Lighting, Real-Time GI, Virtualized Meshlets & Volumetrics:**
+1. **AAA Lighting, Real-Time GI, Baked/Probe Fallback, Virtualized Meshlets & Volumetrics:**
    > `[Vendor Response]`
 2. **Open-World Streaming (64-bit World Partition, HLOD, Terrain & Foliage):**
    > `[Vendor Response]`
-3. **Asset Pipeline, OpenUSD/glTF/FBX Import & Platform Cooking:**
+3. **Asset Pipeline, OpenUSD (C++ Build Isolation), glTF, Clean-Room FBX Import & Platform Cooking:**
    > `[Vendor Response]`
-4. **Physics, Soft Bodies/Cloth, Character Controllers & Destruction:**
+4. **Physics, Soft Bodies/Cloth, Character Controllers, Destruction & Determinism Scope (Same-Platform vs. Cross-Platform):**
    > `[Vendor Response]`
 5. **Skeletal Animation (GPU Skinning, Blend Trees, IK, Retargeting, Compression):**
    > `[Vendor Response]`
@@ -113,10 +116,12 @@ Provide a concise technical summary for each required subsystem (mapping target 
    > `[Vendor Response]`
 9. **Cinematics & Real-Time Sequencer Runtime:**
    > `[Vendor Response]`
+10. **Unified Input System, Runtime In-Game UI (HUD) & GPU VFX (Particles):**
+    > `[Vendor Response]`
 
 ### C.2 Krakyn 3D Editor Implementation Plan
 Describe your UX architecture, UI toolkit choice, and technical design for:
-1. **Core Editor, Multi-Viewport Rendering, Gizmos, Prefabs, Undo/Redo & Play-in-Editor (PIE):**
+1. **Core Editor, Multi-Viewport Rendering, Gizmos, Prefabs, Undo/Redo, Asset Browser, Build/Export Pipeline & PIE:**
    > `[Vendor Response]`
 2. **Node-Based Material & Shader Graph Editor:**
    > `[Vendor Response]`
@@ -124,7 +129,7 @@ Describe your UX architecture, UI toolkit choice, and technical design for:
    > `[Vendor Response]`
 4. **World Partition, Terrain Sculpting & Foliage Authoring Tools:**
    > `[Vendor Response]`
-5. **Editor Plugin API & Extensibility (plus which auxiliary panels—e.g., Asset Browser, Build Exporter, Sequencer UI, VCS—are included vs. optional):**
+5. **Editor Plugin API & Auxiliary Authoring Views (explicitly state whether Animation Graph UI, Sequencer Timeline UI, and VCS locking are included or optional—and if deferred, how those assets are authored for the Phase 3 showcase demo):**
    > `[Vendor Response]`
 
 ### C.3 Platform Scalability Plan (Linux → Windows → Consoles → Switch → Mobile)
@@ -168,16 +173,17 @@ Identify at least **5 concrete risks** specific to building an AAA Rust engine &
 ## Section E: Commercial Proposal & Pricing Schedule
 
 ### E.1 Pricing Model & Phased Cost Summary
-*Specify pricing model per phase (Fixed Price, Milestone-Based, or T&M with Not-to-Exceed Cap) and currency.*
+*Specify pricing model per phase (**Phase 0 standalone Fixed Price** with Go/No-Go gate; Phases 1–3 Milestone-Based Fixed Price or T&M with Not-to-Exceed Cap, confirmed at Phase 0 exit) and currency.*
 
 | Phase | Pricing Model | Estimated Effort (Person-Months) | Cost (`[Currency]`) | Notes / Payment Schedule |
 | :--- | :--- | :---: | :---: | :--- |
-| **Phase 0:** Discovery & RFCs | | | | |
+| **Phase 0:** Discovery & RFCs *(Standalone Gate)* | Fixed Price | | | |
 | **Phase 1:** MVP / Vertical Slice | | | | |
 | **Phase 2:** Beta / AAA & Open World | | | | |
 | **Phase 3:** v1.0 Hardening & OSS Launch | | | | |
 | **Subtotal — Core Scope** | | | | |
-| *Optional:* Infrastructure / GPU CI Setup | | | | |
+| *Optional:* Infrastructure / GPU CI Runners & Test Hardware | | | | |
+| *Optional:* Phase 3 Showcase Demo AAA Art & Audio Production | | | | |
 | *Optional:* Post-v1.0 Support Retainer (per quarter) | | | | |
 | *Optional:* Private Console Backend Implementation (per console, post-NDA) | | | | |
 
@@ -201,12 +207,17 @@ Identify at least **5 concrete risks** specific to building an AAA Rust engine &
 
 ## Section F: Open-Source Compliance & Governance
 
-1. **Dual Licensing Confirmation:** Confirm unconditional willingness to assign IP / license all core deliverables under **MIT OR Apache-2.0**.
+1. **IP Assignment & Dual Licensing Confirmation:** Confirm unconditional willingness to deliver all custom work on a work-made-for-hire / full IP assignment basis, licensed publicly under **MIT OR Apache-2.0** (with non-code sample art/audio under **CC0-1.0** or **CC-BY-4.0**).
    - [ ] Confirmed — No exceptions
    - [ ] Exceptions noted below: `[Explain]`
-2. **Dependency & SBOM Hygiene:** Confirm commitment to automated `cargo-deny` enforcement, zero copyleft contamination in core crates, and SBOM delivery at every milestone.
+2. **Background IP Disclosure:** Confirm that no proprietary vendor background IP will be embedded in Krakyn (or disclose any pre-existing vendor code to be included and confirm it is licensed under **MIT OR Apache-2.0**).
+   - [ ] Confirmed — No undisclosed background IP
+   - [ ] Pre-existing vendor crates/code disclosed below: `[List & License]`
+3. **Dependency, Proprietary SDK & SBOM Hygiene:** Confirm commitment to automated `cargo-deny` allowlist enforcement, zero copyleft (`GPL`/`AGPL`/`LGPL`/`MPL-2.0`) or proprietary SDK binary contamination (DLSS/XeSS/FBX SDK/FMOD/Wwise/Console SDKs) in core crates, and SBOM delivery at every milestone.
    - [ ] Confirmed
-3. **Open-Source Community Readiness:** Describe how your team will leave the repository maintainable for external open-source contributors (PR templates, RFC workflows, Architecture docs, Contributor Guide, benchmark dashboards).
+4. **Key Personnel & Subcontracting Commitment:** Confirm acceptance of RFP Section 9.5 (no substitution of named Key Personnel in Section A.3 and no undisclosed subcontracting without prior written approval).
+   - [ ] Confirmed
+5. **Open-Source Community Readiness:** Describe how your team will leave the repository maintainable for external open-source contributors (PR templates, RFC workflows, Architecture docs, Contributor Guide, benchmark dashboards).
    > `[Vendor Response]`
 
 ---

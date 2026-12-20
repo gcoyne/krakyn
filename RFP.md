@@ -90,19 +90,19 @@ Vendors must design and commit to the following foundational principles:
 
 1. **Hybrid Custom Rust Architecture:**
    - Core engine and editor must be implemented in idiomatic, modern **Rust** (stable toolchain preferred; any nightly feature usage must be explicitly justified and isolated behind feature flags).
-   - **Pragmatic Build-vs-Adopt:** Leverage battle-tested, permissively licensed Rust crates where appropriate (e.g., ECS foundations, physics, math, windowing, asset parsing, profiling, UI widgets) while writing custom subsystems where AAA performance, memory control, or feature depth requires it. Proposals must include an explicit **Crate & Dependency Selection Matrix**.
+   - **Pragmatic Build-vs-Adopt:** Leverage battle-tested, permissively licensed Rust crates where appropriate (e.g., standalone ECS/reflection foundations such as `bevy_ecs` or custom equivalents, physics, math, windowing, asset parsing, profiling, UI widgets) while writing custom subsystems where AAA performance, memory control, or feature depth requires it. Adopting standalone ecosystem crates is welcomed provided Krakyn retains clean architectural ownership and is not coupled to another monolithic engine's release cycle or opinionated runtime. Proposals must include an explicit **Crate & Dependency Selection Matrix**.
 2. **Safety, Concurrency & Data-Oriented Design:**
    - Safe Rust by default. Every `unsafe` block must be minimized, encapsulated inside safe abstractions, documented with `// SAFETY:` invariants, and verified via Miri/sanitizers where applicable.
    - Lock-free / wait-free job parallelism and cache-coherent memory layouts (ECS archetypes/SoA, arena/slab allocators, GPU ring buffers) designed to saturate 8–32+ core CPUs.
 3. **Strict Open-Source License Hygiene (MIT OR Apache-2.0):**
-   - All core engine, editor, shader, tooling, and sample code produced under this contract must be dual-licensed `MIT OR Apache-2.0`.
-   - Third-party dependencies must be compatible with `MIT OR Apache-2.0` (e.g., `MIT`, `Apache-2.0`, `BSD-2/3-Clause`, `Zlib`, `ISC`, `Unicode-3.0`, `BSL-1.0`). Copyleft licenses (`GPL`, `AGPL`, `LGPL`, `MPL-2.0` where incompatible) are prohibited in the core workspace. Automated enforcement via `cargo-deny` and SBOM generation is mandatory.
-4. **Console NDA Clean-Room Isolation:**
-   - Because Krakyn is open-source, proprietary console SDKs (Xbox GDK, PlayStation SDK, Nintendo SDK) **must never** contaminate the open-source repository.
-   - The engine must define clean, trait-based Platform Abstraction Layers (PAL) and Rendering Hardware Interfaces (RHI) so private, NDA-protected console backend crates can be developed, linked, and distributed separately out-of-tree without modifying core open-source crates.
-5. **Fast Iteration & Modular Compilation:**
+   - All core engine, editor, shader, tooling, and sample source code produced under this contract must be dual-licensed `MIT OR Apache-2.0`. Non-code sample/showcase art and audio assets should be licensed under **CC0-1.0** or **CC-BY-4.0**.
+   - Third-party code dependencies must be compatible with `MIT OR Apache-2.0` (e.g., `MIT`, `Apache-2.0`, `BSD-2/3-Clause`, `Zlib`, `ISC`, `Unicode-3.0`, `BSL-1.0`). All copyleft licenses (`GPL`, `AGPL`, `LGPL`, and file-level copyleft `MPL-2.0`) and proprietary SDK binaries are prohibited in the core workspace. Automated enforcement via a strict `cargo-deny` allowlist and SBOM generation is mandatory.
+4. **Console NDA & Proprietary SDK Clean-Room Isolation:**
+   - Because Krakyn is open-source, proprietary console SDKs (Xbox GDK, PlayStation SDK, Nintendo SDK) and closed-source commercial SDKs (e.g., NVIDIA DLSS, Intel XeSS, FMOD, Wwise) **must never** contaminate the open-source repository.
+   - The engine must define clean, trait-based Platform Abstraction Layers (PAL), Rendering Hardware Interfaces (RHI), and plugin boundaries so private, NDA-protected, or proprietary backend crates can be developed, linked, and distributed separately out-of-tree without modifying core open-source crates.
+5. **Fast Iteration, Dual Build Modes & Modular Compilation:**
    - Workspace crates must be cleanly layered to minimize rebuild cascades and enable parallel compilation.
-   - Gameplay development must use native Rust with fast incremental rebuilds and live **hot-reloading** (`dylib` / stable ABI boundary) without restarting the editor or losing scene state.
+   - Gameplay development must use native Rust with fast incremental rebuilds and live **hot-reloading** (`dylib` / sound ABI boundary) inside desktop Editor/PIE sessions without losing scene state, while cleanly compiling to **statically linked** binaries for shipping desktop, console, and mobile builds.
 6. **VCS-Friendly & Deterministic Data Formats:**
    - Source scenes, prefabs, materials, and project manifests must use deterministic, diff-friendly, human-readable serialization formats (e.g., RON, TOML, or structured YAML/JSON) suitable for Git/Perforce workflows, while runtime builds consume cooked binary formats optimized for zero-copy deserialization and async streaming.
 
@@ -119,7 +119,7 @@ Krakyn targets broad cross-platform reach with a **strict engineering priority o
 | Priority | Tier | Platform | Role | Graphics / OS Requirements |
 | :---: | :--- | :--- | :--- | :--- |
 | **1** | **Tier 1 (Primary)** | **Linux** (`x86_64`, `aarch64`) | Primary Editor Host & Game Runtime | Vulkan 1.3+ (RT extensions), native **Wayland** & X11 support, `io_uring`/async I/O, PipeWire/ALSA audio |
-| **2** | **Tier 1 (Primary)** | **Windows 10/11** (`x86_64`) | Editor Host & Game Runtime | Vulkan 1.3+ and/or DirectX 12 (DXR, Shader Model 6.6+), DirectStorage-ready async I/O, WASAPI audio |
+| **2** | **Tier 1 (Primary)** | **Windows 10/11** (`x86_64`) | Editor Host & Game Runtime | Vulkan 1.3+ mandatory baseline for Linux/Windows parity; DirectX 12 (DXR, SM 6.6+, DirectStorage-ready I/O) explicitly recommended or staged for Xbox alignment (vendors must specify & price DX12 timing), WASAPI audio |
 | **3** | **Tier 2 (Current-Gen Consoles)** | **Xbox Series X\|S & PlayStation 5** | Game Runtime (Private NDA HALs) | Clean-room RHI/PAL interfaces ready for DX12/GDK (Xbox) & GNM/AGC (PS5), console memory budgets, certification-ready save/user/gamepad abstractions |
 | **4** | **Tier 3 (Portable Console)** | **Nintendo Switch** (and next-gen Nintendo hardware) | Game Runtime (Private NDA HAL) | Low-overhead Vulkan/NVN-compatible scalable render tier, strict RAM/VRAM budgeting, ARM64 optimization |
 | **5** | **Tier 3 (Mobile)** | **Android & iOS** | Game Runtime | Vulkan 1.1+/1.3 (Android) & Metal (iOS) scalable mobile render path, touch/gamepad input, thermal & battery throttling awareness |
@@ -150,10 +150,10 @@ Required rendering capabilities:
 - **Render Graph (Frame Graph):** Declarative pass graph with automatic resource lifetime aliasing, transient VRAM allocation, async compute queue scheduling, and automatic pipeline barrier/layout transitions.
 - **GPU-Driven Pipeline & Virtualized Geometry:** Bindless resource descriptors, GPU frustum/Hi-Z occlusion culling, indirect multi-draw, and **meshlet / virtualized geometry streaming** (Nanite-class geometric scalability or progressive meshlet LOD clusters).
 - **Physically Based Rendering (PBR):** Energy-conserving metallic-roughness workflow, clearcoat, subsurface scattering, sheen, anisotropy, transmission/refraction, decals, and unified shader compilation pipeline (e.g., Slang / WGSL / SPIR-V with cross-compilation).
-- **Real-Time Global Illumination (GI):** Real-time multi-bounce diffuse & specular GI solution (e.g., hardware RTGI, DDGI probe cascades, or hybrid voxel/SDF + RTGI) scalable across hardware tiers.
+- **Real-Time Global Illumination (GI) & Baked Fallback:** Real-time multi-bounce diffuse & specular GI solution (e.g., hardware RTGI, DDGI probe cascades, or hybrid voxel/SDF + RTGI) scalable across hardware tiers, plus a baked probe / lightmap generation path (including UV2 unwrapping or offline irradiance probe baking) to support the Portable/Mobile tier fallback in Section 4.2.
 - **Hardware Ray Tracing:** BVH (BLAS/TLAS) management integrated with ECS/streaming; support for ray-traced shadows, reflections, ambient occlusion, GI, and a ground-truth path-traced reference viewport mode.
 - **Shadows, Lighting & Atmosphere:** Virtual Shadow Maps (VSM) or high-res CSM with PCSS, clustered/tiled deferred + forward+ transparency, physically based sky/atmosphere, volumetric fog, and volumetric clouds.
-- **Post-Processing & Upscaling:** HDR pipeline with ACES/AgX tone mapping, physically based camera exposure, bloom, depth of field, motion blur, screen-space effects, and clean integration hooks for temporal upscalers (**AMD FSR**, **Intel XeSS**, **NVIDIA DLSS**, and native **TAAU**).
+- **Post-Processing & Upscaling:** HDR pipeline with ACES/AgX tone mapping, physically based camera exposure, bloom, depth of field, motion blur, screen-space effects, in-tree **TAAU** and **AMD FSR** (MIT), and clean out-of-tree plugin trait hooks for proprietary temporal upscalers (**NVIDIA DLSS**, **Intel XeSS**) keeping closed-source SDKs/binaries strictly outside the core repository.
 
 ### 5.3 Open-World Streaming, Terrain & Foliage
 - **Large World Precision:** 64-bit world coordinates (`f64`) with camera-relative `f32` rendering transforms to eliminate floating-point jitter across multi-kilometer worlds.
@@ -163,18 +163,19 @@ Required rendering capabilities:
 
 ### 5.4 Asset Pipeline & Content Cooking
 - **Standard Format Importers:** Production-grade import support for **glTF 2.0**, **OpenUSD**, and **FBX** (meshes, hierarchies, PBR materials, skeletons, animations, lights, cameras), plus image formats (PNG, EXR, HDR, TGA, KTX2) and audio formats (WAV, OGG, FLAC).
+  - *License & Build Isolation:* FBX import must use an MIT/Apache-2.0-compatible clean-room parser (e.g., `ufbx`) rather than the proprietary Autodesk FBX SDK. OpenUSD integration (Apache-2.0, C++) must be isolated behind an optional Cargo feature flag or out-of-process importer/cooker binary so day-to-day Rust contributors are not forced to build the full C++ USD stack.
 - **Asset Database & Dependency Graph:** Stable UUID-based asset references (resilient to file moves/renames), content-addressed incremental build cache, and automated re-import on source file modification.
 - **Optimization & Cooking:** Automated meshlet building, vertex cache optimization, LOD generation, GPU texture block compression (**BC1–BC7**, **ASTC**, **KTX2/BasisU**), shader pre-compilation/PSO caching, and platform-specific pak/archive bundling.
 
 ### 5.5 Native Rust Gameplay Modules & Hot-Reloading
-- **Rust-First Gameplay Architecture:** Game projects compile as modular Rust crates interacting with Krakyn via clean, idiomatic engine APIs.
-- **Fast Hot-Reloading:** Support live reloading of compiled gameplay dynamic libraries (`dylib`) via a sound ABI boundary (e.g., CRABI / `abi_stable` / explicit C-ABI + reflection-backed state serialization) so gameplay systems, component logic, and parameters update inside a running Editor/PIE session without restarting.
+- **Rust-First Gameplay Architecture:** Game projects compile as modular Rust crates interacting with Krakyn via clean, idiomatic engine APIs, supporting **dual build targets**: dynamic library (`dylib`) hot-reloading for desktop Editor/PIE iteration and **static linking** for shipping desktop, console, and mobile builds.
+- **Fast Hot-Reloading:** Support live reloading of compiled gameplay dynamic libraries (`dylib`) via a sound, production-ready ABI boundary (e.g., explicit `#[repr(C)]` C-ABI / `abi_stable` + reflection-backed state serialization) so gameplay systems, component logic, and parameters update inside a running Editor/PIE session without restarting.
 - **State Preservation & Safety:** Graceful teardown/rehydration of gameplay resources, clear error reporting on failed rebuilds (reverting to last known good module), and compile-time architecture keeping incremental gameplay rebuilds fast (target `< 3 seconds` on reference hardware).
 
 ### 5.6 Physics & Destruction
 - **Core Simulation:** Rigid-body dynamics, continuous collision detection (CCD), broadphase/narrowphase spatial queries (raycasts, shape casts, overlaps), constraints/joints, ragdolls, and vehicle primitives.
 - **Advanced Dynamics:** Swept kinematic character controllers (slopes, steps, moving platforms), soft bodies / cloth simulation, and real-time fracture / destruction support (pre-fractured or runtime Voronoi/convex chunking with sleeping/pooling).
-- **Determinism & Crate Strategy:** Support fixed-timestep deterministic stepping (required for networked rollback/prediction and replays). Vendors should evaluate and recommend a Rust-native solution (e.g., **Rapier** extended for AAA scale) vs. high-performance bindings (e.g., **Jolt Physics** via clean MIT-compatible Rust bindings).
+- **Determinism & Crate Strategy:** Support fixed-timestep deterministic stepping (**same-platform/same-build determinism** required as baseline for local replays, QA, and single-platform rollback; vendors should explicitly note the cost/architecture trade-offs if **cross-platform/cross-architecture determinism** across x86_64 and ARM64 is desired). Vendors should evaluate and recommend a Rust-native solution (e.g., **Rapier** extended for AAA scale) vs. high-performance bindings (e.g., **Jolt Physics** via clean MIT-compatible Rust bindings).
 
 ### 5.7 Skeletal Animation System
 - **Skinning & Morphing:** GPU compute dual-quaternion / linear-blend skinning and blend-shape / morph-target evaluation.
@@ -201,6 +202,11 @@ Required rendering capabilities:
 - **Physical Camera System:** Real-world lens presets, focal length, sensor size, aperture/DoF, camera rails/cranes, and smooth blend transitions between gameplay and cinematic cameras.
 - **Offline Capture:** Deterministic fixed-delta high-resolution frame-by-frame export (EXR/PNG sequence) for trailers and marketing renders.
 
+### 5.12 Input System, Runtime In-Game UI (HUD) & GPU VFX
+- **Unified Input Abstraction:** Action/axis mapping, runtime rebinding, multi-device hot-plugging (keyboard, mouse, modern gamepads, touch on mobile), and trait hooks for platform haptics/rumble.
+- **Runtime In-Game UI / HUD:** Lightweight, GPU-rendered runtime UI layer decoupled from the Editor UI framework, supporting responsive layout, DPI scaling, internationalized text shaping/font rendering (UTF-8/CJK/RTL-ready), and gamepad/keyboard focus navigation.
+- **GPU VFX & Particle Foundation:** Compute-driven GPU particle system supporting emitter graphs/parameters, sprites/ribbons/mesh particles, basic depth-buffer or physics collision, and LOD culling suitable for AAA environmental effects, destruction debris, and weather.
+
 ---
 
 ## 6. Krakyn 3D Editor — Functional & Technical Requirements
@@ -212,6 +218,7 @@ The Krakyn Editor must be a native, responsive, high-DPI desktop application run
 - **3D Interactive Viewport:** Real-time AAA viewport with PBR lit, unlit, wireframe, clay, normal, roughness, GI probe, meshlet cluster, and collision visualization modes; 3D transform gizmos (translate/rotate/scale in local/world space), grid/vertex/surface snapping, marquee/pixel-exact picking, and fly/orbit camera controls.
 - **Scene Hierarchy, Inspector & Prefabs:** Performant hierarchy tree supporting 100k+ entities (virtualized scrolling, search/filtering, layers/folders); reflection-driven Property Inspector with custom widgets; **Nested Prefabs** with non-destructive property overrides, revert, and apply-to-base workflows.
 - **Transactional Undo/Redo:** Full command-history stack covering scene edits, asset properties, material graph changes, and terrain strokes.
+- **Asset Browser & Build/Export Pipeline:** Integrated searchable Asset Browser (thumbnails, drag-and-drop into viewport/inspector, dependency inspection, re-import triggers) and a Project Build & Export workflow packaging cooked assets and runtime binaries for target platforms.
 - **Play-in-Editor (PIE) & Live Hot-Reload:** Instantaneous Play/Pause/Step/Eject simulation directly inside the editor viewport (or detached window), with live Rust gameplay module hot-reloading and real-time property tweaking.
 
 ### 6.2 Node-Based Material & Shader Graph Editor
@@ -231,14 +238,14 @@ The Krakyn Editor must be a native, responsive, high-DPI desktop application run
 
 ### 6.5 Editor Extensibility & Ecosystem Foundations
 - Clean **Rust Editor Plugin API** allowing studios and open-source contributors to register custom viewport overlays, gizmos, inspector drawers, dockable panels, asset importers, and menu actions.
-- Architectural readiness for future community/Phase-3+ editor modules (dedicated Animation State Machine Graph UI, Sequencer Timeline UI, Asset Browser & Build Export Wizard, and Git/Perforce VCS locking integrations). Vendors should note which auxiliary editor views are included in their Phase 2/3 proposal vs. scoped as optional add-ons.
+- Architectural readiness for auxiliary/Phase-2+ editor modules (dedicated Animation State Machine Graph UI, Sequencer Timeline UI, and Git/Perforce VCS locking integrations). Vendors must explicitly state which auxiliary authoring views are included in their Phase 2/3 proposal vs. scoped as optional add-ons—and if visual UIs for Animation Graphs or Sequencer are deferred, specify the data-driven authoring workflow used to build them for the Phase 3 showcase demo.
 
 ---
 
 ## 7. Non-Functional Requirements, Performance Budgets & QA
 
 ### 7.1 Target Performance Benchmarks (Reference Hardware)
-Vendors must design toward verifiable benchmark targets (exact reference GPU/CPU specs to be finalized in Phase 0, e.g., mid-to-upper desktop RTX 4070 / RX 7800 XT class GPU & 8-core CPU on Linux and Windows):
+Vendors must design toward verifiable benchmark targets. Exact reference hardware and benchmark scene parameters will be finalized in Phase 0, using the following indicative planning baseline for proposal sizing: **RTX 4070 / RX 7800 XT class GPU, 8-core desktop CPU, 32 GB RAM, NVMe SSD (Linux & Windows)**, running a **4×4 km open-world test scene** with `>= 20M` source triangles (meshlet-streamed), `>= 50` active skinned characters, `100k+` world entities, dynamic time-of-day GI/shadows, and a bounded `<= 8 GB` VRAM residency budget:
 
 | Metric | Target Benchmark |
 | :--- | :--- |
@@ -265,7 +272,7 @@ Proposals must be structured around the following phased roadmap. Durations belo
   - Formal **Architecture RFC Pack**: RHI trade-off & selection (`ash`/DX12 vs `wgpu`+extensions), ECS & Job System design, Shader IR pipeline, Asset/Cooking pipeline, Console NDA clean-room HAL specification, Native Rust Hot-Reload ABI design, and Crate/License Dependency Matrix.
   - Reference hardware & automated benchmark harness specification.
   - Working technical proof-of-concept spikes validating (a) Linux Wayland/Vulkan + Windows viewport rendering and (b) Rust `dylib` hot-reload prototype.
-- **Exit Gate:** Architecture sign-off by `[TBD: Issuing Organization]` technical stakeholders.
+- **Exit Gate (Go / No-Go & Re-Baseline):** Architecture sign-off by `[TBD: Issuing Organization]` technical stakeholders. Phase 0 is structured as a standalone fixed-fee engagement with an explicit **unilateral Go / No-Go off-ramp** (no obligation to proceed to Phase 1) and an opportunity to confirm final Phases 1–3 pricing and acceptance benchmarks against the approved RFCs.
 
 ### Phase 1: MVP / Vertical Slice *(Indicative: 4–6 Months)*
 - **Key Deliverables:**
@@ -287,24 +294,28 @@ Proposals must be structured around the following phased roadmap. Durations belo
 - **Key Deliverables:**
   - Scalability & Tier 3 Readiness: Optimized Portable/Mobile render tier (Nintendo Switch / Android / iOS render paths and memory budgets validated on reference ARM64/mobile hardware).
   - Performance Hardening: Full optimization pass hitting all Section 7.1 KPIs, PSO pre-warming, zero-leak 4-hour soak validation, and automated visual regression suite.
-  - Showcase Demo Project: Open-source AAA reference 3D game/scene built entirely with Krakyn (demonstrating open-world streaming, RT/GI, physics, animation, audio, networking, AI, and cinematics).
-  - Documentation & Community Launch: Complete `rustdoc`, mdBook manuals, tutorials, Console HAL Porting Guide, governance templates (`LICENSE-MIT`, `LICENSE-APACHE`, `CONTRIBUTING.md`, DCO/CLA setup), and maintainer handoff workshops.
+  - Showcase Demo Project: Open-source AAA reference 3D game/scene built entirely with Krakyn (demonstrating open-world streaming, RT/GI, physics, animation, audio, networking, AI, VFX, HUD, and cinematics). `[TBD: Specify whether Issuing Organization supplies/funds third-party CC0/CC-BY-4.0 AAA art & audio assets, or whether art production is included in vendor scope as a separate line item.]`
+  - Documentation & Community Launch: Complete `rustdoc`, mdBook manuals, tutorials, Console HAL Porting Guide, governance templates (`LICENSE-MIT`, `LICENSE-APACHE`, asset license notice, `CONTRIBUTING.md`, DCO/CLA setup for external community contributors), and maintainer handoff workshops.
 - **Exit Gate:** Production v1.0 release tag, all acceptance tests passing on Linux & Windows CI, full license/SBOM audit passed, and knowledge transfer completed.
 
 ---
 
 ## 9. Commercial, IP, Open-Source Licensing & Governance
 
-1. **Intellectual Property & Open-Source Licensing:**
-   - All custom source code, shaders, documentation, tests, and sample assets authored under this engagement shall be assigned to `[TBD: Issuing Organization]` (or contributed under an agreed CLA) and released publicly under a **dual MIT OR Apache-2.0 license**.
+1. **Intellectual Property, Background IP & Open-Source Licensing:**
+   - All custom source code, shaders, documentation, and tests authored under this contract shall be delivered on a **work-made-for-hire / full IP assignment** basis to `[TBD: Issuing Organization]` and released publicly under a **dual MIT OR Apache-2.0 license** (with non-code sample/showcase art and audio assets licensed under **CC0-1.0** or **CC-BY-4.0**). CLA/DCO processes apply to post-launch external community contributions, not as a substitute for vendor IP assignment.
+   - **Vendor Background IP:** Any pre-existing vendor libraries, tools, or code proposed for inclusion in Krakyn must be explicitly disclosed in the proposal and granted under **MIT OR Apache-2.0** with zero proprietary encumbrances.
    - Vendors must warrant that deliverables are original works or permissively licensed third-party dependencies compliant with Section 3.3, free of undisclosed proprietary encumbrances or patent claims.
-2. **Commercial Engagement Models:**
-   - Proposals must present clear pricing per phase (Phase 0 fixed-fee recommended; Phases 1–3 structured as milestone-based fixed price or Time & Materials with a hard Not-to-Exceed [NTE] cap).
-   - Vendors must disclose all assumptions, hourly/monthly blended role rates, pass-through infrastructure/hardware costs (e.g., GPU CI runners, dev kits if applicable), and change-order governance.
+2. **Commercial Engagement Models & Hardware/Infrastructure Ownership:**
+   - Proposals must present clear pricing per phase: **Phase 0 contracted as a standalone fixed-fee engagement** with a buyer Go/No-Go off-ramp prior to Phase 1; Phases 1–3 structured as milestone-based fixed price or Time & Materials with a hard Not-to-Exceed (NTE) cap, with final confirmation against the approved Phase 0 RFCs.
+   - Vendors must disclose all assumptions, hourly/monthly blended role rates, change-order governance, and pass-through infrastructure/hardware responsibilities (explicitly distinguishing buyer-supplied vs. vendor-supplied **Linux/Windows GPU CI runners, reference desktop GPUs, Android/iOS test devices, console dev kits/NDA enrollment, and showcase art assets**).
 3. **Warranty & Defect Remediation:**
    - Include proposed post-delivery warranty terms (recommended minimum `60–90 days` after each major phase acceptance for P0/P1 defects) and optional post-v1.0 maintenance/co-development retainer rates.
 4. **Transparency & Collaboration:**
    - Development must happen transparently in Git repositories owned by `[TBD: Issuing Organization]` with weekly sprint demos, bi-weekly milestone tracking, shared issue tracking, and continuous code reviews.
+5. **Key Personnel Lock-In & Subcontracting:**
+   - The Principal Engineers and technical leads named in the vendor's proposal (`Section A.3`) are deemed **Key Personnel** and may not be reassigned or replaced without prior written approval of `[TBD: Issuing Organization]` (and replacement by equally qualified personnel with structured handover at vendor expense).
+   - Any planned use of subcontractors or third-party studios (e.g., for art assets, QA, or specialist subsystems) must be disclosed in the proposal and approved in writing prior to engagement.
 
 ---
 
@@ -316,6 +327,8 @@ To be considered, vendors must submit:
 2. A **Preliminary Architecture Brief** (included within Section B of the template) detailing the proposed RHI strategy, crate matrix, hot-reload ABI design, and console NDA isolation architecture.
 3. Detailed **Phased Pricing & Staffing Tables** (Section D & E of the template).
 4. **Portfolio & Code Evidence:** Links to public Rust/graphics repositories, shipped 3D games/engines, technical blog posts, or anonymized architecture samples demonstrating AAA rendering and systems-level Rust competence.
+
+**Proposal Validity & Confidentiality:** All submitted pricing, staffing commitments, and technical terms must remain valid for **`[TBD: 90]` calendar days** from the Proposal Submission Deadline. Mutual NDAs will be executed prior to Stage 3 technical deep-dives if either party shares confidential architectural or commercial details.
 
 ### 10.2 Evaluation Process & Scoring Summary
 Proposals will be evaluated in three stages as detailed in [`EVALUATION_RUBRIC.md`](./EVALUATION_RUBRIC.md):
